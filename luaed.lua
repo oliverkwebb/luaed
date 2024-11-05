@@ -1,44 +1,57 @@
 #!/bin/lua
+-- lueed, a line editor from the '70s
+-- By Oliver Webb, Under 0BSD Licensure
 fname = nil
 ffile = nil
 
 fbuffer = {}
+fptr = 1;
 
 function loadb()
-	local i = 1
-	while true do
-		local line = ffile:read('L')
-		if line then fbuffer[i] = line end
-		i = i + 1
+	for line in ffile:lines() do
+		table.insert(fbuffer,line);
 	end
 end
 
 function initialize(file)
 	fname = file
-	if file then
-		local a,b,c = io.open(fname)
-		if c ~= 2 then
-			ffile = a
-			loadb()
-		end
+	if not file then return end
+	local a,b,c = io.open(fname, "r+")
+	if not c then
+		ffile = a
+		loadb()
+	else
+		io.stderr:write(b .. '\n')
 	end
 end
 
 function edprint()
-	print(fbuffer[1])
+	print(fbuffer[fptr])
 end
 
 function edchange()
-	fbuffer[1] = io.read()
+	fbuffer[fptr] = io.read()
 end
 
+-- More advanced error messages are bloat, an experienced user will know what went wrong
 function ederror()
 	print("?")
+end
+
+function edwrite()
+	if not ffile then ederror(); return end
+	ffile:seek("set")
+	for i = 1,#fbuffer do
+		local a,b,c = ffile:write(fbuffer[i] .. '\n')
+		if c then print(b); return end
+	end
 end
 
 commands = {
 	p = edprint,
 	c = edchange,
+	q = os.exit,
+	w = edwrite,
 }
 
 initialize(arg[1])
@@ -46,6 +59,8 @@ while true do
 	local cmd = io.read()
 	if not cmd then
 		break
+	elseif tonumber(cmd) then
+		fptr = tonumber(cmd)
 	elseif not commands[cmd] then
 		ederror()
 	else
