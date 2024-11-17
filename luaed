@@ -11,6 +11,7 @@ function loadb()
 	for line in ffile:lines() do
 		table.insert(fbuffer,line);
 	end
+	fptr = #fbuffer
 end
 
 function initialize(file)
@@ -25,12 +26,12 @@ function initialize(file)
 	end
 end
 
-function edprint()
-	print(fbuffer[fptr])
+function edprint(line)
+	print(fbuffer[line])
 end
 
-function edchange()
-	fbuffer[fptr] = io.read()
+function edchange(line)
+	fbuffer[line] = io.read()
 end
 
 -- More advanced error messages are bloat, an experienced user will know what went wrong
@@ -38,7 +39,7 @@ function ederror()
 	print("?")
 end
 
-function edwrite()
+function edwrite(line)
 	if not ffile then ederror(); return end
 	ffile:seek("set")
 	for i = 1,#fbuffer do
@@ -47,23 +48,54 @@ function edwrite()
 	end
 end
 
+function edgoto(line)
+	if line > #fbuffer or line < 0 then
+		ederror()
+		return 1;
+	end
+
+	fptr = line
+end
+
+function edps1()
+	io.write(": ")
+end
+
+function edsub(line)
+end
+
+LUA_LINENO_SEP="\t"
+function ednumber(line)
+	io.write(line)
+	io.write(LUA_LINENO_SEP)
+	edprint(line)
+end
+
+function ed_xit(line) os.exit() end
+
+function edelete(line) table.remove(fbuffer, line) end
+
 commands = {
 	p = edprint,
 	c = edchange,
-	q = os.exit,
+	q = ed_xit,
 	w = edwrite,
+	s = edsub,
+	n = ednumber,
+	d = edelete,
 }
 
 initialize(arg[1])
 while true do
-	local cmd = io.read()
+	edps1()
+	cmd = io.read()
 	if not cmd then
 		break
 	elseif tonumber(cmd) then
-		fptr = tonumber(cmd)
+		edgoto(tonumber(cmd))
 	elseif not commands[cmd] then
 		ederror()
 	else
-		commands[cmd]();
+		commands[cmd](fptr);
 	end
 end
