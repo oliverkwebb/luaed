@@ -24,10 +24,39 @@ function initialize(file)
 	else
 		io.stderr:write(b .. '\n')
 	end
+	syntax = true
+	if syntax then
+		lex = require("lexers/lexer")
+		lang = lex.detect(file, fbuffer[1])
+		if not lang then syntax = false; return end
+		highligher = lex.load('lexers/'..lang)
+	end
 end
 
+colortbl = {
+	keyword = "\x1b[1;32m",
+	reset = "\x1b[0m"
+}
+
 function edprint(line)
-	print(fbuffer[line])
+	if not syntax then
+		print(fbuffer[line])
+		return
+	end
+	local tbl = highligher:lex(fbuffer[line])
+	if tbl then
+		local i = 1
+		local idx = 1
+		repeat
+		local color = colortbl[tbl[i]]
+		if color then io.write(color) end
+		io.write(string.sub(fbuffer[line], idx, tbl[i+1]))
+		idx = tbl[i+1]+1
+		i = i + 2
+		io.write(colortbl["reset"])
+		until i > #tbl
+		print("")
+	end
 end
 
 function edchange(line)
