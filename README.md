@@ -6,5 +6,4 @@
 ## TODO
 
 * More ed commands (most important: s, g, i, a)
-* Line ranges
 * Better Highlighting

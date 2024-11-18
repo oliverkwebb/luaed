@@ -109,17 +109,65 @@ commands = {
 	d = edelete,
 }
 
+function runedcmd(cmd)
+	if not commands[cmd] then
+		ederror()
+		return
+	else
+		commands[cmd](fptr);
+	end
+end
+
+function edcmd(cmd)
+	local whereami = fptr
+	-- #,#c
+	local st,en,cm = string.match(cmd, "(%d+),(%d+)(%a+)")
+	if cm and tonumber(st) and tonumber(en) then
+		st = tonumber(st)
+		en = tonumber(en)
+		for i = st,en do
+			edgoto(i)
+			runedcmd(cm)
+		end
+		fptr = whereami
+		return
+	end
+	-- %c
+	local cm = string.match(cmd, "%%(%a+)")
+	if cm then
+		for i = 1,#fbuffer do
+			edgoto(i)
+			runedcmd(cm)
+		end
+		fptr = whereami
+		return
+	end
+	-- #c
+	local st,cm = string.match(cmd, "(%d*)(%a+)")
+	if cm and tonumber(st) then
+		st = tonumber(st)
+		edgoto(st)
+		runedcmd(cm)
+		fptr = whereami
+		return
+	end
+	-- #
+	local nm = string.match(cmd, "(%d+)")
+	if nm then
+		edgoto(tonumber(nm))
+		return
+	end
+	-- c
+	runedcmd(cmd)
+end
+
 initialize(arg[1])
 while true do
 	edps1()
 	cmd = io.read()
 	if not cmd then
 		break
-	elseif tonumber(cmd) then
-		edgoto(tonumber(cmd))
-	elseif not commands[cmd] then
-		ederror()
 	else
-		commands[cmd](fptr);
+		edcmd(cmd)
 	end
 end
