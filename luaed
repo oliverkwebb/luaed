@@ -1,9 +1,7 @@
 #!/bin/lua
--- lueed, a line editor from the '70s
+-- luaed, a line editor from the '80s
 -- By Oliver Webb, Under 0BSD Licensure
-fname = nil
-ffile = nil
-
+fname, ffile = nil, nil
 fbuffer = {}
 fptr = 1;
 
@@ -35,6 +33,9 @@ end
 
 colortbl = {
 	keyword = "\x1b[1;32m",
+	comment = "\x1b[1;36m",
+	number = "\x1b[1;35m",
+	string = "\x1b[1;35m",
 	reset = "\x1b[0m"
 }
 
@@ -44,19 +45,20 @@ function edprint(line)
 		return
 	end
 	local tbl = highligher:lex(fbuffer[line])
-	if tbl then
-		local i = 1
-		local idx = 1
-		repeat
+	if not tbl or #tbl < 2 then
+		print("")
+		return
+	end
+	local i, idx = 1,1
+	repeat
 		local color = colortbl[tbl[i]]
 		if color then io.write(color) end
 		io.write(string.sub(fbuffer[line], idx, tbl[i+1]))
+		io.write(colortbl["reset"])
 		idx = tbl[i+1]+1
 		i = i + 2
-		io.write(colortbl["reset"])
-		until i > #tbl
-		print("")
-	end
+	until i > #tbl
+	print("")
 end
 
 function edchange(line)
@@ -80,9 +82,8 @@ end
 function edgoto(line)
 	if line > #fbuffer or line < 0 then
 		ederror()
-		return 1;
+		return 1
 	end
-
 	fptr = line
 end
 
@@ -90,18 +91,13 @@ function edps1()
 	io.write(": ")
 end
 
-function edsub(line)
-end
-
 LUA_LINENO_SEP="\t"
 function ednumber(line)
-	io.write(line)
-	io.write(LUA_LINENO_SEP)
+	io.write(line .. LUA_LINENO_SEP)
 	edprint(line)
 end
 
-function ed_xit(line) os.exit() end
-
+function  ed_xit(line) os.exit() end
 function edelete(line) table.remove(fbuffer, line) end
 
 commands = {
@@ -109,7 +105,6 @@ commands = {
 	c = edchange,
 	q = ed_xit,
 	w = edwrite,
-	s = edsub,
 	n = ednumber,
 	d = edelete,
 }
